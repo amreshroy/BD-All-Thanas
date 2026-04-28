@@ -47,7 +47,7 @@ add_action('wp_enqueue_scripts', function(){
     );
 
     wp_localize_script('bd-thana-js', 'bd_ajax', [
-        'url' => plugin_dir_url(__FILE__) . 'assets/bd-thana.json'
+        'url' => plugin_dir_url(__FILE__) . 'assets/bd-all-thana-list.json'
     ]);
 });
 
@@ -56,7 +56,7 @@ add_action('wp_enqueue_scripts', function(){
  */
 add_action('woocommerce_checkout_create_order', function($order){
 
-    $json = file_get_contents(plugin_dir_path(__FILE__) . 'assets/bd-thana.json');
+    $json = file_get_contents(plugin_dir_path(__FILE__) . 'assets/bd-all-thana-list.json');
     $data = json_decode($json, true);
 
     // Billing
@@ -76,6 +76,109 @@ add_action('woocommerce_checkout_create_order', function($order){
     $order->update_meta_data('Shipping Thana', sanitize_text_field($s_thana));
 
 }, 10);
+
+add_filter('woocommerce_checkout_fields', function($fields){
+
+    /**
+     * 🔹 BILLING ORDER
+     */
+
+    // Full Name
+    $fields['billing']['billing_first_name']['label'] = 'Full Name';
+    $fields['billing']['billing_first_name']['class'] = ['form-row-wide'];
+    $fields['billing']['billing_first_name']['priority'] = 10;
+
+    // Phone
+    $fields['billing']['billing_phone']['class'] = ['form-row-wide'];
+    $fields['billing']['billing_phone']['priority'] = 20;
+
+    // Email
+    $fields['billing']['billing_email']['label'] = 'Email';
+    $fields['billing']['billing_email']['class'] = ['form-row-wide'];
+    $fields['billing']['billing_email']['priority'] = 30;
+
+    // Address
+    $fields['billing']['billing_address_1']['label'] = 'Address';
+    $fields['billing']['billing_address_1']['class'] = ['form-row-wide'];
+    $fields['billing']['billing_address_1']['priority'] = 40;
+
+    // District
+    $fields['billing']['billing_state']['label'] = 'District';
+    $fields['billing']['billing_state']['class'] = ['form-row-wide'];
+    $fields['billing']['billing_state']['priority'] = 50;
+
+    // Thana
+    $fields['billing']['billing_thana']['class'] = ['form-row-wide'];
+    $fields['billing']['billing_thana']['priority'] = 60;
+
+    // Postcode
+    $fields['billing']['billing_postcode']['label'] = 'Postcode';
+    $fields['billing']['billing_postcode']['class'] = ['form-row-wide'];
+    $fields['billing']['billing_postcode']['priority'] = 70;
+
+
+    /**
+     * 🔹 REMOVE UNUSED BILLING
+     */
+    unset($fields['billing']['billing_last_name']);
+    unset($fields['billing']['billing_company']);
+    unset($fields['billing']['billing_country']);
+    unset($fields['billing']['billing_city']);
+
+
+    /**
+     * 🔹 SHIPPING ORDER
+     */
+
+    $fields['shipping']['shipping_first_name']['label'] = 'Full Name';
+    $fields['shipping']['shipping_first_name']['class'] = ['form-row-wide'];
+    $fields['shipping']['shipping_first_name']['priority'] = 10;
+
+    // Phone (custom field for shipping)
+    $fields['shipping']['shipping_phone'] = [
+        'type' => 'tel',
+        'label' => 'Phone',
+        'required' => true,
+        'class' => ['form-row-wide'],
+        'priority' => 20,
+    ];
+
+    // Address
+    $fields['shipping']['shipping_address_1']['label'] = 'Address';
+    $fields['shipping']['shipping_address_1']['class'] = ['form-row-wide'];
+    $fields['shipping']['shipping_address_1']['priority'] = 40;
+
+    // District
+    $fields['shipping']['shipping_state']['label'] = 'District';
+    $fields['shipping']['shipping_state']['class'] = ['form-row-wide'];
+    $fields['shipping']['shipping_state']['priority'] = 50;
+
+    // Thana
+    $fields['shipping']['shipping_thana']['class'] = ['form-row-wide'];
+    $fields['shipping']['shipping_thana']['priority'] = 60;
+
+    // Postcode
+    $fields['shipping']['shipping_postcode']['label'] = 'Postcode';
+    $fields['shipping']['shipping_postcode']['class'] = ['form-row-wide'];
+    $fields['shipping']['shipping_postcode']['priority'] = 70;
+
+
+    /**
+     * 🔹 REMOVE UNUSED SHIPPING
+     */
+    unset($fields['shipping']['shipping_last_name']);
+    unset($fields['shipping']['shipping_company']);
+    unset($fields['shipping']['shipping_country']);
+    unset($fields['shipping']['shipping_city']);
+
+    /**
+     * 🔹 REMOVE ORDER NOTES
+     */
+    unset($fields['order']['order_comments']);
+
+    return $fields;
+
+}, 20);
 
 /**
  * 4. FIX BILLING ADDRESS (NO BD-XX)
@@ -124,6 +227,25 @@ add_filter('woocommerce_order_formatted_shipping_address', function($address, $o
     return $address;
 
 }, 20, 2);
+
+add_filter('woocommerce_checkout_fields', function($fields){
+
+    // Shipping field priorities
+    if(isset($fields['shipping']['shipping_state'])){
+        $fields['shipping']['shipping_state']['priority'] = 80; // District
+    }
+
+    if(isset($fields['shipping']['shipping_thana'])){
+        $fields['shipping']['shipping_thana']['priority'] = 81; // Thana
+    }
+
+    if(isset($fields['shipping']['shipping_postcode'])){
+        $fields['shipping']['shipping_postcode']['priority'] = 82; // Postcode
+    }
+
+    return $fields;
+
+}, 20);
 
 /**
  * 6. ADMIN DISPLAY
